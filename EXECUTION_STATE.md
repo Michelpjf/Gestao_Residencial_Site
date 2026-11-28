@@ -2,7 +2,7 @@
 
 ## Escopo e status
 - Solicitante priorizou a versão existente e a demonstração, sem funcionalidades novas ou deploy público.
-- Base main: 6cae5ea. Branch local: fix/apresentacao-20261203. Versão funcional local homologada: eaa2495 (dependências e correção de roteamento Admin).
+- Base main: 6cae5ea. Branch publicada: fix/apresentacao-20261203. Versão funcional local homologada: eaa2495 (dependências e correção de roteamento Admin).
 - Issues existentes: #31 e #32, ambas abertas; nenhuma PR criada; main preservada.
 - Status: APROVADO para demonstração acadêmica local nos fluxos ensaiados; homologação remota/produção fora do escopo.
 
@@ -33,6 +33,13 @@
 
 ## Limites e próxima ação
 - Gerente, Gestor e Admin autenticados e aprovados no roteiro local. Manter Docker Desktop ativo; o Supabase Auth e os recursos CDN dependem de internet. Não usar dados reais.
-- Não fechar #31/#32 integralmente sem os aceites originais: HTTPS/homologação remota não executados. Branch local sem push/PR; main preservada. Antes da apresentação, confirmar /health e sessão na máquina que será utilizada. Não prometer ausência total de bugs.
+- Não fechar #31/#32 integralmente sem os aceites originais: HTTPS/homologação remota não executados. Branch e tag publicadas; sem PR/merge; main preservada. Antes da apresentação, confirmar /health e sessão na máquina que será utilizada. Não prometer ausência total de bugs.
 - Credencial antiga publicada no README: tratar como comprometida. Não reproduzir, não usar em dados reais; revogação/rotação externa exige autorização específica. Não declarar produção pronta.
 - Não repetir recuperação, migrations, seed ou build sem reconciliar estado. Não recriar banco, excluir volume, alterar main, implantar na internet ou expandir escopo.
+
+## Congelamento da apresentação (28/11/2026)
+- Tag anotada v0.1.0-apresentacao publicada e verificada no GitHub, resolve exatamente eaa2495ddf5a2588e20497fd6315ba2096da458e. Branch fix/apresentacao-20261203 publicada; main permanece 6cae5ea. Não mover a tag.
+- Pacote portátil privado em pasta irmã Entrega_03-12-2026: arquivo TAR com imagens exatas da aplicação e PostgreSQL 17 Linux amd64, backup final fictício, configuração pública de autenticação, Recuperar-Apresentacao.ps1 e LEIA-ME.txt. Sem senhas no pacote; dados/artefatos não enviados ao GitHub. SHA256 das imagens e backup conferidos pelo script.
+- Ensaio completo do pacote em rede e banco temporários, porta 3001, mesma máquina: importação de imagens, restauração, contagens, / e /health 200, /api/auth/context 401; saída 0 e recursos temporários removidos. Ambiente original intacto e saudável.
+- Outra máquina física ainda não ensaiada; copiar pasta por meio privado, Docker Desktop Linux containers x64 e internet. GitHub Actions não registrou execução para esta branch no momento da consulta; testes e homologação locais são a evidência.
+- Não iniciar novas funcionalidades até a apresentação. Reparos indispensáveis exigem revalidação e nova identificação, sem alterar tag existente. Dados novos não fazem parte do snapshot congelado.
