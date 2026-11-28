@@ -18,7 +18,7 @@ function appFor(role, adminAccessService) {
     req.auth = { userId: ADMIN_ID, role, buildingId: null };
     next();
   };
-  return createApp({ authenticate, adminAccessService });
+  return createApp({ authenticate, unitService: {}, adminAccessService });
 }
 
 describe('admin access routes', () => {
