@@ -591,6 +591,28 @@ body {
     box-shadow: none;
 }
 
+.stat-card-link {
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+.stat-card-link:focus-visible,
+.report-link:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -3px;
+}
+.stat-card-link:disabled { cursor: default; }
+.report-link {
+    color: var(--primary);
+    background: transparent;
+    border: 0;
+    padding: 2px 0;
+    font: inherit;
+    text-align: left;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 .stat-title {
     color: var(--neutral-500);
     font-size: 12px;

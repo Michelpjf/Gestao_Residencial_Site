@@ -1,5 +1,77 @@
 /* Visão operacional de Unidades vinculadas ao Residencial persistido. */
 let selectedUnitsBuilding = null;
+let unitsViewVersion = 0;
+let unitDetailVersion = 0;
+
+function resetUnitsView() {
+    unitsViewVersion += 1;
+    unitDetailVersion += 1;
+    selectedUnitsBuilding = null;
+    window.unitsStore.clear();
+    document.getElementById('view-predios-list').style.display = '';
+    document.getElementById('view-predios-detail').style.display = 'none';
+    document.getElementById('view-predios-unit-results').hidden = true;
+    document.getElementById('dashboard-unit-results').replaceChildren();
+    document.getElementById('persisted-units-list').replaceChildren();
+    document.getElementById('persisted-unit-detail').hidden = true;
+    document.getElementById('units-search').value = '';
+    document.getElementById('units-status-filter').value = 'all';
+    document.getElementById('units-type-filter').value = 'all';
+    setUnitsStatus();
+}
+
+async function showDashboardUnits(status, isCurrent) {
+    const labels = { all: 'Todas as unidades', vago: 'Unidades vagas', ocupado: 'Unidades ocupadas' };
+    if (!Object.hasOwn(labels, status)) return;
+    document.getElementById('view-predios-list').style.display = 'none';
+    document.getElementById('view-predios-unit-results').hidden = false;
+    document.getElementById('dashboard-unit-results-title').textContent = labels[status];
+    const list = document.getElementById('dashboard-unit-results');
+    const message = document.getElementById('dashboard-unit-results-status');
+    const retry = document.getElementById('btn-retry-unit-results');
+    list.replaceChildren();
+    retry.hidden = true;
+    retry.onclick = () => navigateTo('predios', { unitsStatus: status });
+    message.textContent = 'Carregando unidades...';
+    try {
+        const buildings = await window.buildingsStore.refresh();
+        if (!isCurrent()) return;
+        const api = window.createUnitsApi(window.apiClient);
+        const groups = await Promise.all(buildings.map(async (building) => ({
+            building, units: (await api.list(building.id)).filter((unit) => status === 'all' || unit.status === status),
+        })));
+        if (!isCurrent()) return;
+        const count = groups.reduce((total, group) => total + group.units.length, 0);
+        message.textContent = count === 0 ? 'Nenhuma unidade encontrada neste filtro.' : count + ' unidade(s) encontrada(s).';
+        for (const { building, units } of groups) {
+            if (!units.length) continue;
+            const section = document.createElement('section');
+            section.className = 'unit-map-group';
+            const heading = document.createElement('h3');
+            heading.textContent = building.name;
+            const grid = document.createElement('div');
+            grid.className = 'unit-map-grid';
+            for (const unit of units) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'unit-map-card unit-status-' + unit.status;
+                const title = document.createElement('strong');
+                title.textContent = [unit.subdivision, unit.identification].filter(Boolean).join(' · ');
+                const subtitle = document.createElement('span');
+                subtitle.textContent = unitStatusLabel(unit.status);
+                button.append(title, subtitle);
+                button.addEventListener('click', () => navigateTo('predios', { buildingId: building.id, unitId: unit.id }));
+                grid.appendChild(button);
+            }
+            section.append(heading, grid);
+            list.appendChild(section);
+        }
+    } catch (error) {
+        if (!isCurrent()) return;
+        message.textContent = unitsErrorMessage(error);
+        retry.hidden = false;
+    }
+}
 
 function setUnitsStatus(message = '', { retry = false, tone = 'neutral' } = {}) {
     const status = document.getElementById('units-status');
@@ -91,15 +163,17 @@ function renderPersistedUnits() {
 async function refreshPersistedUnits() {
     if (!selectedUnitsBuilding) return;
     const buildingId = selectedUnitsBuilding.id;
+    const version = ++unitsViewVersion;
+    unitDetailVersion += 1;
     window.unitsStore.clear();
     document.getElementById('persisted-units-list').replaceChildren();
     document.getElementById('persisted-unit-detail').hidden = true;
     setUnitsStatus('Carregando Unidades...');
     try {
         await window.unitsStore.refresh(buildingId);
-        if (selectedUnitsBuilding?.id === buildingId) renderPersistedUnits();
+        if (version === unitsViewVersion && selectedUnitsBuilding?.id === buildingId) renderPersistedUnits();
     } catch (error) {
-        if (selectedUnitsBuilding?.id !== buildingId) return;
+        if (version !== unitsViewVersion || selectedUnitsBuilding?.id !== buildingId) return;
         console.error('[Unidades]', error.code || error.message);
         setUnitsStatus(unitsErrorMessage(error), { retry: true, tone: 'error' });
     }
@@ -107,12 +181,14 @@ async function refreshPersistedUnits() {
 
 async function openPersistedUnit(id) {
     const buildingId = selectedUnitsBuilding?.id;
+    if (!buildingId) return;
+    const version = ++unitDetailVersion;
     const detail = document.getElementById('persisted-unit-detail');
     detail.hidden = true;
     setUnitsStatus('Carregando detalhe...');
     try {
         const unit = await window.unitsStore.get(id);
-        if (selectedUnitsBuilding?.id !== buildingId || unit.buildingId !== buildingId) return;
+        if (version !== unitDetailVersion || selectedUnitsBuilding?.id !== buildingId || unit.buildingId !== buildingId) return;
         document.getElementById('persisted-unit-identification').textContent = unit.identification;
         document.getElementById('persisted-unit-subdivision').textContent = `Subdivisão: ${unit.subdivision || 'Não informada'}`;
         document.getElementById('persisted-unit-type').textContent = `Tipo: ${unit.type === 'quarto' ? 'Quarto' : 'Loft'}`;
@@ -125,7 +201,9 @@ async function openPersistedUnit(id) {
             : 'Nenhum contrato agendado.';
         detail.hidden = false;
         setUnitsStatus();
+        detail.scrollIntoView({ block: 'nearest' });
     } catch (error) {
+        if (version !== unitDetailVersion || selectedUnitsBuilding?.id !== buildingId) return;
         console.error('[Unidades]', error.code || error.message);
         setUnitsStatus(unitsErrorMessage(error), { retry: true, tone: 'error' });
     }
@@ -151,17 +229,19 @@ function renderUnitBatchPreview() {
     preview.textContent = `${labels.join(', ')}${units.length > labels.length ? ` … +${units.length - labels.length}` : ''}`;
 }
 
-function openUnitsForBuilding(building) {
+async function openUnitsForBuilding(building) {
+    resetUnitsView();
     selectedUnitsBuilding = building;
     document.getElementById('view-predios-list').style.display = 'none';
     document.getElementById('view-predios-detail').style.display = 'block';
     document.getElementById('detail-building-name').textContent = building.name;
-    refreshPersistedUnits();
+    await refreshPersistedUnits();
 }
 
 function setupUnitsEvents() {
     document.getElementById('btn-retry-units').addEventListener('click', refreshPersistedUnits);
     document.getElementById('btn-close-unit-detail').addEventListener('click', () => {
+        unitDetailVersion += 1;
         document.getElementById('persisted-unit-detail').hidden = true;
     });
     for (const id of ['units-search', 'units-status-filter', 'units-type-filter']) {

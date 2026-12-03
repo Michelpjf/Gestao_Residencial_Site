@@ -74,7 +74,8 @@ function renderPersistedTenants() {
 }
 
 async function refreshPersistedTenants() {
-    const version = tenantViewVersion;
+    const version = ++tenantViewVersion;
+    selectedTenantId = null;
     window.tenantsStore.clear();
     document.getElementById('persisted-tenants-list').replaceChildren();
     document.getElementById('persisted-tenant-detail').hidden = true;
@@ -84,13 +85,15 @@ async function refreshPersistedTenants() {
         if (version !== tenantViewVersion) return;
         renderPersistedTenants();
     } catch (error) {
+        if (version !== tenantViewVersion) return;
         console.error('[Moradores]', error.code || error.message);
         setTenantsStatus(tenantsErrorMessage(error), { retry: true, tone: 'error' });
     }
 }
 
 async function openPersistedTenant(id) {
-    const version = tenantViewVersion;
+    const version = ++tenantViewVersion;
+    selectedTenantId = null;
     const detail = document.getElementById('persisted-tenant-detail');
     detail.hidden = true;
     setTenantsStatus('Carregando detalhe...');
@@ -112,7 +115,9 @@ async function openPersistedTenant(id) {
         detail.hidden = false;
         document.getElementById('btn-archive-tenant').hidden = !tenant.active || !['gerente', 'gestor'].includes(currentUser.role);
         setTenantsStatus();
+        detail.scrollIntoView({ block: 'nearest' });
     } catch (error) {
+        if (version !== tenantViewVersion) return;
         console.error('[Moradores]', error.code || error.message);
         setTenantsStatus(tenantsErrorMessage(error), { retry: true, tone: 'error' });
     }
@@ -185,7 +190,12 @@ async function initTenantsTab() {
         document.getElementById('btn-retry-tenants').addEventListener('click', refreshPersistedTenants);
         document.getElementById('tenants-search').addEventListener('input', renderPersistedTenants);
         document.getElementById('tenants-status-filter').addEventListener('change', refreshPersistedTenants);
-        document.getElementById('btn-close-tenant-detail').addEventListener('click', () => { document.getElementById('persisted-tenant-detail').hidden = true; });
+        document.getElementById('btn-close-tenant-detail').addEventListener('click', () => {
+            tenantViewVersion += 1;
+            selectedTenantId = null;
+            document.getElementById('persisted-tenant-detail').hidden = true;
+            setTenantsStatus();
+        });
         document.getElementById('btn-archive-tenant').addEventListener('click', async () => {
             if (!selectedTenantId || !window.confirm('Arquivar este morador? Os contratos e o histórico serão preservados.')) return;
             const button = document.getElementById('btn-archive-tenant');

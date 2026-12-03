@@ -29,46 +29,46 @@
 
     <div id="dashboard-content" hidden>
         <div class="stats-grid" aria-label="Resumo dos residenciais">
-            <div class="stat-card">
-                <div class="stat-card-header"><span class="stat-title">Residenciais ativos</span></div>
-                <div class="stat-value-group"><span class="stat-value" id="stat-active-buildings">—</span></div>
-                <p class="stat-desc">Residenciais que você pode acessar</p>
-            </div>
-            <div class="stat-card">
-                <div class="stat-card-header"><span class="stat-title">Total de Unidades</span></div>
-                <div class="stat-value-group"><span class="stat-value" id="stat-units">—</span></div>
-                <p class="stat-desc">Unidades dos Residenciais ativos</p>
-            </div>
-            <div class="stat-card">
-                <div class="stat-card-header"><span class="stat-title">Vagas</span></div>
-                <div class="stat-value-group"><span class="stat-value" id="stat-vacant-units">—</span></div>
-                <p class="stat-desc">Sem contrato vigente ou agendado</p>
-            </div>
-            <div class="stat-card">
-                <div class="stat-card-header"><span class="stat-title">Ocupadas</span></div>
-                <div class="stat-value-group"><span class="stat-value" id="stat-occupied-units">—</span></div>
-                <p class="stat-desc">Com contrato vigente hoje</p>
-            </div>
-            <div class="stat-card">
-                <div class="stat-card-header"><span class="stat-title">Contratos agendados</span></div>
-                <div class="stat-value-group"><span class="stat-value" id="stat-scheduled-contracts">—</span></div>
-                <p class="stat-desc">Com início em data futura</p>
-            </div>
-            <div class="stat-card">
-                <div class="stat-card-header"><span class="stat-title">Contratos vigentes</span></div>
-                <div class="stat-value-group"><span class="stat-value" id="stat-active-contracts">—</span></div>
-                <p class="stat-desc">Ativos na data atual</p>
-            </div>
-            <div class="stat-card">
-                <div class="stat-card-header"><span class="stat-title">Moradores ativos</span></div>
-                <div class="stat-value-group"><span class="stat-value" id="stat-active-tenants">—</span></div>
-                <p class="stat-desc">Disponíveis para novos Contratos</p>
-            </div>
-            <div class="stat-card">
-                <div class="stat-card-header"><span class="stat-title">Moradores arquivados</span></div>
-                <div class="stat-value-group"><span class="stat-value" id="stat-archived-tenants">—</span></div>
-                <p class="stat-desc">Mantidos para consulta histórica</p>
-            </div>
+            <button type="button" class="stat-card stat-card-link" data-dashboard-target="predios">
+                <span class="stat-card-header"><span class="stat-title">Residenciais ativos</span></span>
+                <span class="stat-value-group"><span class="stat-value" id="stat-active-buildings">—</span></span>
+                <span class="stat-desc">Residenciais que você pode acessar</span>
+            </button>
+            <button type="button" class="stat-card stat-card-link" data-dashboard-target="predios" data-units-status="all">
+                <span class="stat-card-header"><span class="stat-title">Total de Unidades</span></span>
+                <span class="stat-value-group"><span class="stat-value" id="stat-units">—</span></span>
+                <span class="stat-desc">Unidades dos Residenciais ativos</span>
+            </button>
+            <button type="button" class="stat-card stat-card-link" data-dashboard-target="predios" data-units-status="vago">
+                <span class="stat-card-header"><span class="stat-title">Vagas</span></span>
+                <span class="stat-value-group"><span class="stat-value" id="stat-vacant-units">—</span></span>
+                <span class="stat-desc">Sem contrato vigente ou agendado</span>
+            </button>
+            <button type="button" class="stat-card stat-card-link" data-dashboard-target="predios" data-units-status="ocupado">
+                <span class="stat-card-header"><span class="stat-title">Ocupadas</span></span>
+                <span class="stat-value-group"><span class="stat-value" id="stat-occupied-units">—</span></span>
+                <span class="stat-desc">Com contrato vigente hoje</span>
+            </button>
+            <button type="button" class="stat-card stat-card-link" data-dashboard-target="contratos" data-status="agendado">
+                <span class="stat-card-header"><span class="stat-title">Contratos agendados</span></span>
+                <span class="stat-value-group"><span class="stat-value" id="stat-scheduled-contracts">—</span></span>
+                <span class="stat-desc">Com início em data futura</span>
+            </button>
+            <button type="button" class="stat-card stat-card-link" data-dashboard-target="contratos" data-status="vigente">
+                <span class="stat-card-header"><span class="stat-title">Contratos vigentes</span></span>
+                <span class="stat-value-group"><span class="stat-value" id="stat-active-contracts">—</span></span>
+                <span class="stat-desc">Ativos na data atual</span>
+            </button>
+            <button type="button" class="stat-card stat-card-link" data-dashboard-target="inquilinos" data-status="active">
+                <span class="stat-card-header"><span class="stat-title">Moradores ativos</span></span>
+                <span class="stat-value-group"><span class="stat-value" id="stat-active-tenants">—</span></span>
+                <span class="stat-desc">Disponíveis para novos Contratos</span>
+            </button>
+            <button type="button" class="stat-card stat-card-link" data-dashboard-target="inquilinos" data-status="archived">
+                <span class="stat-card-header"><span class="stat-title">Moradores arquivados</span></span>
+                <span class="stat-value-group"><span class="stat-value" id="stat-archived-tenants">—</span></span>
+                <span class="stat-desc">Mantidos para consulta histórica</span>
+            </button>
         </div>
 
         <section class="details-card essential-report-card" aria-labelledby="essential-report-title">

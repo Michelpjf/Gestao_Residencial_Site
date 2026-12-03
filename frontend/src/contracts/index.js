@@ -95,7 +95,8 @@ function renderPersistedContracts() {
 }
 
 async function refreshPersistedContracts() {
-    const version = contractViewVersion;
+    const version = ++contractViewVersion;
+    selectedContractId = null;
     window.contractsStore.clear();
     document.getElementById('persisted-contracts-list').replaceChildren();
     document.getElementById('persisted-contract-detail').hidden = true;
@@ -105,7 +106,9 @@ async function refreshPersistedContracts() {
 }
 
 async function openPersistedContract(id) {
-    const version = contractViewVersion;
+    const version = ++contractViewVersion;
+    selectedContractId = null;
+    document.getElementById('persisted-contract-detail').hidden = true;
     setContractsStatus('Carregando detalhe...');
     try {
         const contract = await window.contractsStore.get(id);
@@ -118,7 +121,8 @@ async function openPersistedContract(id) {
         document.getElementById('persisted-contract-status').textContent = `Situação: ${contractStatusLabel(contract.status)}`;
         document.getElementById('persisted-contract-detail').hidden = false;
         setContractsStatus();
-    } catch (error) { setContractsStatus(contractsErrorMessage(error), { retry: true, tone: 'error' }); }
+        document.getElementById('persisted-contract-detail').scrollIntoView({ block: 'nearest' });
+    } catch (error) { if (version === contractViewVersion) setContractsStatus(contractsErrorMessage(error), { retry: true, tone: 'error' }); }
 }
 
 async function downloadPersistedContract(id, contract = null) {
@@ -161,7 +165,12 @@ async function initContractsTab() {
         document.getElementById('btn-retry-contracts').addEventListener('click', refreshPersistedContracts);
         document.getElementById('contracts-search').addEventListener('input', renderPersistedContracts);
         document.getElementById('contracts-status-filter').addEventListener('change', renderPersistedContracts);
-        document.getElementById('btn-close-contract-detail').addEventListener('click', () => { document.getElementById('persisted-contract-detail').hidden = true; });
+        document.getElementById('btn-close-contract-detail').addEventListener('click', () => {
+            contractViewVersion += 1;
+            selectedContractId = null;
+            document.getElementById('persisted-contract-detail').hidden = true;
+            setContractsStatus();
+        });
         document.getElementById('btn-download-contract-detail').addEventListener('click', () => { if (selectedContractId) downloadPersistedContract(selectedContractId); });
         document.getElementById('form-new-contract').addEventListener('submit', async (event) => {
             event.preventDefault(); const form = event.currentTarget; const button = form.querySelector('button[type="submit"]'); button.disabled = true;

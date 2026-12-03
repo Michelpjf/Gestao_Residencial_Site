@@ -17,6 +17,11 @@ function applyUserRoleSettings() {
     roleBadge.textContent = currentUser.role.toUpperCase();
     roleBadge.className = 'user-role';
     roleBadge.classList.add(`badge-${currentUser.role}`);
+    document.getElementById('btn-quick-contract').hidden = !['gerente', 'gestor'].includes(currentUser.role);
+
+    document.querySelectorAll('[data-dashboard-target="inquilinos"]').forEach((button) => {
+        button.disabled = !['admin', 'gerente', 'gestor'].includes(currentUser.role);
+    });
 }
 
 function showDashboardState(state) {
@@ -26,9 +31,18 @@ function showDashboardState(state) {
     }
 }
 
-function createReportCell(value, className) {
+function createReportCell(value, className, action) {
     const cell = document.createElement('td');
-    cell.textContent = value;
+    if (action) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'report-link';
+        button.textContent = value;
+        button.addEventListener('click', action);
+        cell.appendChild(button);
+    } else {
+        cell.textContent = value;
+    }
     if (className) cell.className = className;
     return cell;
 }
@@ -57,11 +71,12 @@ function renderDashboardReport(report) {
 
     for (const row of rows) {
         const tableRow = document.createElement('tr');
+        const canReadTenant = ['admin', 'gerente', 'gestor'].includes(currentUser.role);
         tableRow.append(
-            createReportCell(row.buildingName, 'report-building'),
-            createReportCell(formatUnit(row)),
-            createReportCell(row.tenantName || '—'),
-            createReportCell(row.contractNumber === null ? '—' : `#${row.contractNumber}`)
+            createReportCell(row.buildingName, 'report-building', () => navigateTo('predios', { buildingId: row.buildingId })),
+            createReportCell(formatUnit(row), '', row.unitId ? () => navigateTo('predios', { buildingId: row.buildingId, unitId: row.unitId }) : null),
+            createReportCell(row.tenantName || '—', '', row.tenantId && canReadTenant ? () => navigateTo('inquilinos', { status: 'all', tenantId: row.tenantId }) : null),
+            createReportCell(row.contractNumber === null ? '—' : `#${row.contractNumber}`, '', row.contractNumber !== null ? () => navigateTo('contratos', { contractNumber: row.contractNumber, tenantId: row.tenantId }) : null)
         );
         body.appendChild(tableRow);
     }

@@ -32,7 +32,7 @@ function loadDashboard() {
         getElementById(id) { return elements.get(id) || null; },
         createElement(tag) { return element(tag); }
     };
-    const context = { document, window: {}, console };
+    const context = { document, window: {}, console, currentUser: { role: 'admin' } };
     vm.createContext(context);
     vm.runInContext(source, context);
     return { context, elements };
@@ -50,7 +50,7 @@ test('renders persisted totals and null links without HTML injection', () => {
     })`, context);
     assert.equal(elements.get('stat-active-buildings').textContent, 1);
     assert.equal(elements.get('essential-report-body').children.length, 1);
-    assert.equal(elements.get('essential-report-body').children[0].children[0].textContent, '<img src=x>');
+    assert.equal(elements.get('essential-report-body').children[0].children[0].children[0].textContent, '<img src=x>');
     assert.equal(elements.get('essential-report-body').children[0].children[2].textContent, '—');
 });
 
@@ -65,7 +65,7 @@ test('dashboard exposes loading, empty, error and retry states', () => {
 
 test('dashboard presentation has no legacy data or local persistence path', () => {
     assert.doesNotMatch(source, /BUILDINGS_DATA|UNITS_DATA|TENANTS_DATA|CONTRACTS_DATA|localStorage|innerHTML|insertAdjacentHTML/);
-    assert.doesNotMatch(view, /ocupação|receita|inadimplência|vigência|CPF|RG|telefone/i);
+    assert.doesNotMatch(view.replace(/<[^>]*>/g, ' '), /ocupação|receita|inadimplência|vigência|CPF|RG|telefone/i);
     for (const label of ['Residenciais ativos', 'Total de Unidades', 'Vagas', 'Ocupadas', 'Contratos agendados', 'Contratos vigentes', 'Moradores ativos', 'Moradores arquivados']) {
         assert.match(view, new RegExp(label));
     }

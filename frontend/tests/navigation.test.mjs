@@ -48,3 +48,42 @@ test('navigation contains only persisted screen loaders', () => {
     assert.match(source, /targetTab === 'contratos'[\s\S]*initContractsTab\(\)/);
     assert.doesNotMatch(source, /loadContractsList|loadPendingContractsList|updateContractBadge|UNITS_DATA|prefilledContractData/);
 });
+
+test('menu, back buttons and all eight dashboard cards use the same navigation with correct filters', async () => {
+    const controls = new Map();
+    const calls = [];
+    const get = (id) => {
+        if (!controls.has(id)) controls.set(id, { ...element(), value: '', focus() {}, scrollIntoView() {} });
+        return controls.get(id);
+    };
+    const routes = [
+        ['predios', undefined, undefined], ['predios', undefined, 'all'],
+        ['predios', undefined, 'vago'], ['predios', undefined, 'ocupado'],
+        ['contratos', 'agendado', undefined], ['contratos', 'vigente', undefined],
+        ['inquilinos', 'active', undefined], ['inquilinos', 'archived', undefined],
+    ];
+    const cards = routes.map(([dashboardTarget, status, unitsStatus]) => ({ ...element(), dataset: { dashboardTarget, status, unitsStatus } }));
+    const menu = { ...element(), getAttribute: () => 'predios', setAttribute() {}, removeAttribute() {}, parentElement: { classList: { toggle() {} } } };
+    const context = {
+        currentUser: { role: 'admin' },
+        document: { getElementById: get, querySelector: () => null, querySelectorAll: (selector) =>
+            selector === '.nav-link' ? [menu] : selector === '[data-dashboard-target]' ? cards : [] },
+        resetUnitsView: () => calls.push('reset-units'),
+        resetTenantsView() {}, resetContractsView() {},
+        loadBuildingsFromApi: async () => calls.push('buildings'),
+        showDashboardUnits: async (status) => calls.push('units:' + status),
+        initContractsTab: async () => calls.push('contracts:' + get('contracts-status-filter').value),
+        initTenantsTab: async () => calls.push('tenants:' + get('tenants-status-filter').value),
+    };
+    vm.createContext(context);
+    vm.runInContext(source + '\nsetupNavigation();', context);
+    for (const card of cards) await card.listeners.click();
+    await get('btn-back-to-buildings').listeners.click();
+    await get('btn-back-from-unit-results').listeners.click();
+    await menu.listeners.click({ preventDefault() {} });
+    assert.deepEqual(calls.filter((call) => call !== 'reset-units'), [
+        'buildings', 'units:all', 'units:vago', 'units:ocupado', 'contracts:agendado',
+        'contracts:vigente', 'tenants:active', 'tenants:archived', 'buildings', 'buildings', 'buildings',
+    ]);
+    assert.equal(calls.filter((call) => call === 'reset-units').length, 11);
+});

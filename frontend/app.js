@@ -1,6 +1,6 @@
 /* Entrada modular do frontend Bueno Residence. */
 (function bootstrapFrontend() {
-    const version = '14';
+    const version = '15';
     const views = ['dashboard', 'buildings', 'tenants', 'contracts', 'settings'];
     const scripts = [
         'shared/api-client.js',
