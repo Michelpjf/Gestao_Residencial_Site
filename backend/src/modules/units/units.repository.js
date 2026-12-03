@@ -42,7 +42,7 @@ const occupancyJoin = `LEFT JOIN LATERAL (
   SELECT c.id AS contract_id, c.contract_number, c.start_date, c.end_date, t.id AS tenant_id, t.full_name
   FROM tenants t
   JOIN contracts c ON c.tenant_id = t.id
-  WHERE t.unit_id = u.id AND CURRENT_DATE BETWEEN c.start_date AND c.end_date
+  WHERE t.unit_id = u.id AND CURRENT_DATE BETWEEN c.start_date AND c.end_date AND c.closure_kind IS NULL
   ORDER BY c.start_date DESC, c.contract_number DESC
   LIMIT 1
 ) occupancy ON TRUE`;
@@ -50,7 +50,7 @@ const scheduledJoin = `LEFT JOIN LATERAL (
   SELECT c.id AS contract_id, c.contract_number, c.start_date, c.end_date, t.id AS tenant_id, t.full_name
   FROM tenants t
   JOIN contracts c ON c.tenant_id = t.id
-  WHERE t.unit_id = u.id AND c.start_date > CURRENT_DATE
+  WHERE t.unit_id = u.id AND c.start_date > CURRENT_DATE AND c.closure_kind IS NULL
   ORDER BY c.start_date, c.contract_number
   LIMIT 1
 ) scheduled ON TRUE`;

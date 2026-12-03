@@ -48,7 +48,7 @@ function unitLabel(contract) {
 }
 
 function contractStatusLabel(status) {
-    return ({ agendado: 'Agendado', vigente: 'Vigente', encerrado: 'Encerrado' })[status] || 'Indefinido';
+    return ({ agendado: 'Agendado', vigente: 'Vigente', encerrado: 'Encerrado', cancelado: 'Cancelado' })[status] || 'Indefinido';
 }
 
 function formatContractDate(value) {
@@ -128,6 +128,7 @@ async function openPersistedContract(id) {
         document.getElementById('persisted-contract-unit').textContent = `Unidade: ${unitLabel(contract)}`;
         document.getElementById('persisted-contract-values').textContent = `Aluguel: ${formatContractCurrency(contract.rentAmount)} · Prazo: ${contract.termMonths} mês(es) · ${formatContractDate(contract.startDate)} a ${formatContractDate(contract.endDate)}`;
         document.getElementById('persisted-contract-status').textContent = `Situação: ${contractStatusLabel(contract.status)}`;
+        document.getElementById('persisted-contract-closure').textContent = contract.closureDate ? `Registro: ${formatContractDate(contract.closureDate)} — ${contract.closureReason}` : '';
         document.getElementById('persisted-contract-detail').hidden = false;
         setContractsStatus();
         document.getElementById('persisted-contract-detail').scrollIntoView({ block: 'nearest' });

@@ -20,6 +20,7 @@
             },
             async get(id) { return dataFrom(await client.get(`/tenants/${id}`)); },
             async archive(id) { return dataFrom(await client.delete(`/tenants/${id}`)); },
+            async depart(id, input) { return dataFrom(await client.post(`/tenants/${id}/departure`, { date: input.date, reason: input.reason })); },
             async create(input) {
                 const approved = {
                     unitId: input.unitId, fullName: input.fullName, cpf: input.cpf, rg: input.rg,
@@ -53,6 +54,7 @@
             get: (id) => api.get(id),
             async create(input) { await api.create(input); return this.refresh(); },
             async archive(id) { await api.archive(id); return this.refresh(); },
+            async depart(id, input) { await api.depart(id, input); return this.refresh(); },
             clear() { ++version; tenants = []; currentStatus = 'active'; },
         });
     }

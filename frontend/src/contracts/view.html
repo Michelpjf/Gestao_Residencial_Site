@@ -19,12 +19,12 @@
         </form>
         <div class="operational-filters" aria-label="Filtros de Contratos">
             <div class="form-group"><label for="contracts-search">Buscar por Morador ou Unidade</label><input id="contracts-search" type="search" placeholder="Nome ou identificação"></div>
-            <div class="form-group"><label for="contracts-status-filter">Situação</label><select id="contracts-status-filter"><option value="all">Todos</option><option value="agendado">Agendado</option><option value="vigente">Vigente</option><option value="encerrado">Encerrado</option></select></div>
+            <div class="form-group"><label for="contracts-status-filter">Situação</label><select id="contracts-status-filter"><option value="all">Todos</option><option value="agendado">Agendado</option><option value="vigente">Vigente</option><option value="encerrado">Encerrado</option><option value="cancelado">Cancelado</option></select></div>
         </div>
         <div id="persisted-contracts-list" class="predios-grid"></div>
         <section id="persisted-contract-detail" class="tenant-detail" hidden>
             <div style="display:flex;justify-content:space-between;gap:12px;"><h4 id="persisted-contract-title"></h4><button id="btn-close-contract-detail" type="button" class="btn-secondary">Fechar</button></div>
-            <p id="persisted-contract-tenant"></p><p id="persisted-contract-unit"></p><p id="persisted-contract-status"></p><p id="persisted-contract-values"></p>
+            <p id="persisted-contract-tenant"></p><p id="persisted-contract-unit"></p><p id="persisted-contract-status"></p><p id="persisted-contract-values"></p><p id="persisted-contract-closure"></p>
             <button id="btn-download-contract-detail" type="button" class="btn-primary">Baixar Contrato</button>
         </section>
     </div>

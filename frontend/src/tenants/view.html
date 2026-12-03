@@ -37,9 +37,18 @@
         </div>
         <div id="persisted-tenants-list" class="predios-grid"></div>
         <section id="persisted-tenant-detail" class="tenant-detail" hidden>
-            <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;"><h4 id="persisted-tenant-name"></h4><div class="predio-card-actions"><button id="btn-archive-tenant" type="button" class="btn-secondary">Arquivar morador</button><button id="btn-close-tenant-detail" type="button" class="btn-secondary">Fechar</button></div></div>
+            <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;"><h4 id="persisted-tenant-name"></h4><div class="predio-card-actions"><button id="btn-archive-tenant" type="button" class="btn-secondary">Registrar saída</button><button id="btn-close-tenant-detail" type="button" class="btn-secondary">Fechar</button></div></div>
             <p id="persisted-tenant-registration"></p><p id="persisted-tenant-document"></p><p id="persisted-tenant-birth"></p><p id="persisted-tenant-contact"></p>
             <p id="persisted-tenant-addresses"></p><p id="persisted-tenant-references"></p><p id="persisted-tenant-unit"></p><p id="persisted-tenant-occupation"></p>
+            <p id="persisted-tenant-departure"></p>
+            <form id="form-tenant-departure" class="tenant-form" hidden>
+                <h4>Registrar saída e arquivar morador</h4>
+                <p>Encerra os contratos em andamento e cancela as reservas futuras deste morador, preservando o histórico.</p>
+                <div class="form-group"><label for="tenant-departure-date">Data efetiva da saída ou desistência</label><input id="tenant-departure-date" type="date" required></div>
+                <div class="form-group"><label for="tenant-departure-reason">Motivo</label><input id="tenant-departure-reason" maxlength="500" required></div>
+                <button type="submit" class="btn-primary">Confirmar saída</button>
+                <button id="btn-cancel-departure" type="button" class="btn-secondary">Cancelar</button>
+            </form>
         </section>
     </div>
 </div>

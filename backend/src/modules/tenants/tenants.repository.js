@@ -23,6 +23,8 @@ function toTenant(row) {
     commercialAddress: row.commercial_address,
     active: row.active,
     archivedAt: row.archived_at,
+    departureDate: row.departure_date ?? null,
+    departureReason: row.departure_reason ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   });
@@ -48,7 +50,7 @@ const columns = `t.id, t.unit_id, u.building_id, b.name AS building_name,
   t.address_goiania, t.address_origin, t.phone,
   t.reference_one_name, t.reference_one_phone, t.reference_two_name, t.reference_two_phone,
   t.occupation_institution, t.commercial_phone, t.commercial_address,
-  t.active, t.archived_at, t.created_at, t.updated_at`;
+  t.active, t.archived_at, t.departure_date, t.departure_reason, t.created_at, t.updated_at`;
 const summaryColumns = `t.id, t.unit_id, u.building_id, b.name AS building_name,
   u.identification AS unit_identification, u.subdivision AS unit_subdivision, t.full_name,
   t.active, t.archived_at`;
@@ -84,17 +86,80 @@ export function createTenantRepository(pool) {
     },
 
     async archive(tenantId, buildingId = null) {
-      const result = await pool.query(
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
+        const locked = await client.query(
+          `SELECT t.id, t.active FROM tenants t JOIN units u ON u.id = t.unit_id
+           JOIN buildings b ON b.id = u.building_id AND b.active = TRUE
+           WHERE t.id = $1 AND ($2::UUID IS NULL OR u.building_id = $2)
+           FOR UPDATE OF u, t`, [tenantId, buildingId],
+        );
+        if (!locked.rows[0]?.active) {
+          await client.query('ROLLBACK');
+          return false;
+        }
+        const result = await client.query(
         `UPDATE tenants t
             SET active = FALSE, archived_at = NOW(), updated_at = NOW()
            FROM units u
            JOIN buildings b ON b.id = u.building_id AND b.active = TRUE
           WHERE t.id = $1 AND t.active = TRUE AND u.id = t.unit_id
             AND ($2::UUID IS NULL OR u.building_id = $2)
+            AND NOT EXISTS (SELECT 1 FROM contracts c WHERE c.tenant_id = t.id
+              AND c.closure_kind IS NULL AND c.end_date >= CURRENT_DATE)
           RETURNING t.id`,
         [tenantId, buildingId],
       );
-      return Boolean(result.rows[0]);
+        await client.query('COMMIT');
+        return result.rows[0] ? true : { requiresDeparture: true };
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally { client.release(); }
+    },
+
+    async depart(tenantId, input, actorId, buildingId = null) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
+        const locked = await client.query(
+          `SELECT t.id, t.departure_date, t.active, t.archived_at, t.created_at,
+                  ($3::DATE <= CURRENT_DATE AND $3::DATE >= t.created_at::DATE) AS date_valid
+             FROM tenants t JOIN units u ON u.id = t.unit_id
+             JOIN buildings b ON b.id = u.building_id AND b.active = TRUE
+            WHERE t.id = $1 AND ($2::UUID IS NULL OR u.building_id = $2)
+            FOR UPDATE OF u, t`,
+          [tenantId, buildingId, input.date],
+        );
+        const tenant = locked.rows[0];
+        if (!tenant || tenant.departure_date || !tenant.date_valid) {
+          await client.query('ROLLBACK');
+          return tenant ? (tenant.departure_date ? { alreadyRecorded: true } : { invalidDate: true }) : null;
+        }
+        const closed = await client.query(
+          `UPDATE contracts
+              SET closure_kind = CASE WHEN start_date > $2::DATE THEN 'cancelamento' ELSE 'saida' END,
+                  closure_date = $2::DATE, closure_reason = $3, closed_at = NOW(), closed_by = $4,
+                  updated_at = NOW()
+            WHERE tenant_id = $1 AND closure_kind IS NULL AND end_date >= $2::DATE
+            RETURNING id, closure_kind`,
+          [tenantId, input.date, input.reason, actorId],
+        );
+        await client.query(
+          `UPDATE tenants SET active = FALSE, archived_at = COALESCE(archived_at, NOW()),
+                  departure_date = $2, departure_reason = $3, departure_recorded_at = NOW(),
+                  departure_recorded_by = $4, updated_at = NOW() WHERE id = $1`,
+          [tenantId, input.date, input.reason, actorId],
+        );
+        await client.query('COMMIT');
+        return { id: tenantId, active: false, departureDate: input.date, closedContracts: closed.rows.length };
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
     },
 
     async create(input, buildingId = null) {

@@ -42,6 +42,23 @@ describe('tenant routes and RBAC', () => {
     expect(invalid.body.error.code).toBe('TENANT_STATUS_INVALID');
   });
 
+  it.each(['gerente', 'gestor'])('allows %s to register departure with validated fields', async (role) => {
+    const departure = { date: '2026-09-29', reason: 'Saida confirmada' };
+    const tenantService = { depart: vi.fn().mockResolvedValue({ id: TENANT_ID, active: false, closedContracts: 1 }) };
+    const app = appFor(role, tenantService, BUILDING_ID);
+    const path = `/api/tenants/${TENANT_ID}/departure`;
+    expect((await request(app).post(path).send(departure)).status).toBe(200);
+    expect(tenantService.depart).toHaveBeenCalledWith(TENANT_ID, departure, expect.objectContaining({ userId: USER_ID, role }));
+    expect((await request(app).post(path).send({ ...departure, reason: ' ' })).status).toBe(400);
+    expect((await request(app).post(path).send({ ...departure, actorId: USER_ID })).status).toBe(400);
+  });
+
+  it.each(['admin', 'financeiro', 'manutencao'])('denies departure to %s', async (role) => {
+    const tenantService = { depart: vi.fn() };
+    expect((await request(appFor(role, tenantService)).post(`/api/tenants/${TENANT_ID}/departure`).send({ date: '2026-09-29', reason: 'Teste' })).status).toBe(403);
+    expect(tenantService.depart).not.toHaveBeenCalled();
+  });
+
   it('allows admin to read tenants but blocks tenant creation', async () => {
     const tenantService = { list: vi.fn().mockResolvedValue([tenant]), create: vi.fn(), get: vi.fn().mockResolvedValue(tenant), archive: vi.fn() };
     const app = appFor('admin', tenantService);

@@ -27,12 +27,14 @@ test('tenant rendering uses safe text nodes and explicit async states', () => {
     assert.match(screen, /const canRead = \['admin', 'gerente', 'gestor'\]/);
     assert.match(screen, /const canCreate = \['gerente', 'gestor'\]/);
     assert.match(view, /btn-archive-tenant/);
-    assert.match(screen, /tenantsStore\.archive/);
-    assert.match(screen, /histórico serão preservados/);
+    assert.match(screen, /tenantsStore\.depart/);
+    assert.match(view, /preservando o histórico/);
+    assert.match(view, /tenant-departure-date/);
+    assert.match(view, /tenant-departure-reason/);
     assert.match(view, /tenants-search/);
     assert.match(view, /tenants-status-filter/);
     assert.match(screen, /tenantsStore\.refresh\(document\.getElementById\('tenants-status-filter'\)\.value\)/);
-    assert.match(screen, /!tenant\.active/);
+    assert.match(screen, /Boolean\(tenant\.departureDate\)/);
     assert.match(modernization, /\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
     const filter = screen.slice(screen.indexOf('function filteredTenants()'), screen.indexOf('function renderPersistedTenants()'));
     assert.match(filter, /tenant\.fullName/);

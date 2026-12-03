@@ -25,6 +25,8 @@ function tenantsErrorMessage(error) {
     if (error?.code === 'TENANT_CPF_CONFLICT') return 'Já existe um Morador cadastrado com esse CPF.';
     if (error?.code === 'TENANT_INPUT_INVALID') return 'Confira os campos obrigatórios e o CPF informado.';
     if (error?.code === 'UNIT_NOT_FOUND') return 'A Unidade não foi encontrada ou não está disponível para este cadastro.';
+    if (error?.code === 'TENANT_DEPARTURE_INVALID') return 'Confira a data da saída (entre cadastro e hoje) e o motivo.';
+    if (error?.code === 'TENANT_DEPARTURE_RECORDED') return 'A saída já foi registrada. Atualize a lista.';
     return 'Não foi possível acessar os Moradores. Tente novamente.';
 }
 
@@ -113,7 +115,9 @@ async function openPersistedTenant(id) {
         document.getElementById('persisted-tenant-unit').textContent = `Unidade: ${tenant.buildingName} · ${tenant.unitSubdivision ? `${tenant.unitSubdivision} / ` : ''}${tenant.unitIdentification}`;
         document.getElementById('persisted-tenant-occupation').textContent = `Empresa/instituição: ${tenant.occupationInstitution || 'Não informada'} · Telefone comercial: ${tenant.commercialPhone || 'Não informado'} · Endereço comercial: ${tenant.commercialAddress || 'Não informado'}`;
         detail.hidden = false;
-        document.getElementById('btn-archive-tenant').hidden = !tenant.active || !['gerente', 'gestor'].includes(currentUser.role);
+        document.getElementById('btn-archive-tenant').hidden = Boolean(tenant.departureDate) || !['gerente', 'gestor'].includes(currentUser.role);
+        document.getElementById('persisted-tenant-departure').textContent = tenant.departureDate ? `Saída registrada em ${formatTenantDate(tenant.departureDate)} — ${tenant.departureReason}` : 'Saída não registrada.';
+        document.getElementById('form-tenant-departure').hidden = true;
         setTenantsStatus();
         detail.scrollIntoView({ block: 'nearest' });
     } catch (error) {
@@ -196,18 +200,32 @@ async function initTenantsTab() {
             document.getElementById('persisted-tenant-detail').hidden = true;
             setTenantsStatus();
         });
-        document.getElementById('btn-archive-tenant').addEventListener('click', async () => {
-            if (!selectedTenantId || !window.confirm('Arquivar este morador? Os contratos e o histórico serão preservados.')) return;
-            const button = document.getElementById('btn-archive-tenant');
+        document.getElementById('btn-archive-tenant').addEventListener('click', () => {
+            if (!selectedTenantId) return;
+            const form = document.getElementById('form-tenant-departure');
+            form.reset();
+            const date = document.getElementById('tenant-departure-date');
+            date.max = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+            date.value = date.max;
+            form.hidden = false;
+            date.focus();
+        });
+        document.getElementById('btn-cancel-departure').addEventListener('click', () => { document.getElementById('form-tenant-departure').hidden = true; });
+        document.getElementById('form-tenant-departure').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (!selectedTenantId || !window.confirm('Confirmar saída, encerrar/cancelar contratos e arquivar este morador?')) return;
+            const id = selectedTenantId;
+            const version = tenantViewVersion;
+            const button = event.currentTarget.querySelector('button[type="submit"]');
             button.disabled = true;
-            setTenantsStatus('Arquivando Morador...');
+            setTenantsStatus('Registrando saída...');
             try {
-                await window.tenantsStore.archive(selectedTenantId);
+                await window.tenantsStore.depart(id, { date: document.getElementById('tenant-departure-date').value, reason: document.getElementById('tenant-departure-reason').value });
+                if (version !== tenantViewVersion) return;
                 selectedTenantId = null;
                 document.getElementById('persisted-tenant-detail').hidden = true;
                 renderPersistedTenants();
-                if (typeof prepareContractForm === 'function') await prepareContractForm();
-                setTenantsStatus('Morador arquivado. O histórico de contratos foi preservado.', { tone: 'success' });
+                setTenantsStatus('Saída registrada. Morador arquivado e disponibilidade atualizada.', { tone: 'success' });
             } catch (error) {
                 setTenantsStatus(tenantsErrorMessage(error), { tone: 'error' });
             } finally { button.disabled = false; }

@@ -58,3 +58,9 @@ export function parseTenantStatus(input) {
   if (!result.success) throw new AppError(400, 'TENANT_STATUS_INVALID', 'Tenant status is invalid');
   return result.data;
 }
+
+export function parseTenantDeparture(input) {
+  const result = z.strictObject({ date: z.iso.date(), reason: requiredText(500) }).safeParse(input);
+  if (!result.success) throw new AppError(400, 'TENANT_DEPARTURE_INVALID', 'Invalid departure date or reason');
+  return result.data;
+}

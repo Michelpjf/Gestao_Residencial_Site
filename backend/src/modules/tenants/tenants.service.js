@@ -36,8 +36,16 @@ export function createTenantService(repository) {
 
     async archive(tenantId, auth) {
       const archived = await repository.archive(tenantId, scopeFrom(auth));
+      if (archived?.requiresDeparture) throw new AppError(409, 'TENANT_DEPARTURE_REQUIRED', 'Register departure before archiving a tenant with an open contract');
       if (!archived) throw new AppError(404, 'TENANT_NOT_FOUND', 'Tenant was not found');
       return Object.freeze({ id: tenantId, active: false });
+    },
+    async depart(tenantId, input, auth) {
+      const result = await repository.depart(tenantId, input, auth.userId, scopeFrom(auth));
+      if (!result) throw new AppError(404, 'TENANT_NOT_FOUND', 'Tenant not found or departure already recorded');
+      if (result.alreadyRecorded) throw new AppError(409, 'TENANT_DEPARTURE_RECORDED', 'Departure already recorded');
+      if (result.invalidDate) throw new AppError(400, 'TENANT_DEPARTURE_INVALID', 'Departure date must be between registration and today');
+      return Object.freeze(result);
     },
   });
 }

@@ -38,12 +38,12 @@ export function createReportRepository(pool) {
            (SELECT COUNT(*) FROM scoped_buildings) AS active_buildings,
            (SELECT COUNT(DISTINCT u.id) FROM units u JOIN scoped_buildings b ON b.id = u.building_id) AS units,
            (SELECT COUNT(*) FROM units u JOIN scoped_buildings b ON b.id = u.building_id
-             WHERE NOT EXISTS (SELECT 1 FROM contracts c JOIN tenants t ON t.id = c.tenant_id WHERE t.unit_id = u.id AND CURRENT_DATE BETWEEN c.start_date AND c.end_date)
-               AND NOT EXISTS (SELECT 1 FROM contracts c JOIN tenants t ON t.id = c.tenant_id WHERE t.unit_id = u.id AND c.start_date > CURRENT_DATE)) AS vacant_units,
+             WHERE NOT EXISTS (SELECT 1 FROM contracts c JOIN tenants t ON t.id = c.tenant_id WHERE t.unit_id = u.id AND CURRENT_DATE BETWEEN c.start_date AND c.end_date AND c.closure_kind IS NULL)
+               AND NOT EXISTS (SELECT 1 FROM contracts c JOIN tenants t ON t.id = c.tenant_id WHERE t.unit_id = u.id AND c.start_date > CURRENT_DATE AND c.closure_kind IS NULL)) AS vacant_units,
            (SELECT COUNT(*) FROM units u JOIN scoped_buildings b ON b.id = u.building_id
-             WHERE EXISTS (SELECT 1 FROM contracts c JOIN tenants t ON t.id = c.tenant_id WHERE t.unit_id = u.id AND CURRENT_DATE BETWEEN c.start_date AND c.end_date)) AS occupied_units,
-           (SELECT COUNT(DISTINCT c.id) FROM contracts c JOIN tenants t ON t.id = c.tenant_id JOIN units u ON u.id = t.unit_id JOIN scoped_buildings b ON b.id = u.building_id WHERE c.start_date > CURRENT_DATE) AS scheduled_contracts,
-           (SELECT COUNT(DISTINCT c.id) FROM contracts c JOIN tenants t ON t.id = c.tenant_id JOIN units u ON u.id = t.unit_id JOIN scoped_buildings b ON b.id = u.building_id WHERE CURRENT_DATE BETWEEN c.start_date AND c.end_date) AS active_contracts,
+             WHERE EXISTS (SELECT 1 FROM contracts c JOIN tenants t ON t.id = c.tenant_id WHERE t.unit_id = u.id AND CURRENT_DATE BETWEEN c.start_date AND c.end_date AND c.closure_kind IS NULL)) AS occupied_units,
+           (SELECT COUNT(DISTINCT c.id) FROM contracts c JOIN tenants t ON t.id = c.tenant_id JOIN units u ON u.id = t.unit_id JOIN scoped_buildings b ON b.id = u.building_id WHERE c.start_date > CURRENT_DATE AND c.closure_kind IS NULL) AS scheduled_contracts,
+           (SELECT COUNT(DISTINCT c.id) FROM contracts c JOIN tenants t ON t.id = c.tenant_id JOIN units u ON u.id = t.unit_id JOIN scoped_buildings b ON b.id = u.building_id WHERE CURRENT_DATE BETWEEN c.start_date AND c.end_date AND c.closure_kind IS NULL) AS active_contracts,
            (SELECT COUNT(DISTINCT t.id) FROM tenants t JOIN units u ON u.id = t.unit_id JOIN scoped_buildings b ON b.id = u.building_id WHERE t.active = TRUE) AS active_tenants,
            (SELECT COUNT(DISTINCT t.id) FROM tenants t JOIN units u ON u.id = t.unit_id JOIN scoped_buildings b ON b.id = u.building_id WHERE t.active = FALSE) AS archived_tenants,
            building_id, building_name, unit_id, unit_identification, unit_subdivision,

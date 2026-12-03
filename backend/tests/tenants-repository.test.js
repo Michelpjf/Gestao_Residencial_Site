@@ -67,8 +67,11 @@ describe('tenant repository', () => {
   });
 
   it('archives without deleting and applies the building scope', async () => {
-    const query = vi.fn().mockResolvedValue({ rows: [{ id: TENANT_ID }] });
-    await expect(createTenantRepository({ query }).archive(TENANT_ID, BUILDING_ID)).resolves.toBe(true);
+    const query = vi.fn().mockResolvedValue({ rows: [{ id: TENANT_ID, active: true }] });
+    const release = vi.fn();
+    await expect(createTenantRepository({ connect: async () => ({ query, release }) }).archive(TENANT_ID, BUILDING_ID)).resolves.toBe(true);
     expect(query).toHaveBeenCalledWith(expect.stringContaining('SET active = FALSE, archived_at = NOW()'), [TENANT_ID, BUILDING_ID]);
+    expect(query.mock.calls[2][0]).toContain('c.closure_kind IS NULL');
+    expect(release).toHaveBeenCalledOnce();
   });
 });

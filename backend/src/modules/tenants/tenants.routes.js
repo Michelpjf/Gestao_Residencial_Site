@@ -1,6 +1,6 @@
 import express from 'express';
 import { enforceReadOnlyRoles, requireRoles } from '../../middleware/authorize.js';
-import { parseTenantId, parseTenantInput, parseTenantStatus } from './tenants.schema.js';
+import { parseTenantId, parseTenantInput, parseTenantStatus, parseTenantDeparture } from './tenants.schema.js';
 
 const permitted = ['admin', 'gerente', 'gestor'];
 
@@ -23,6 +23,10 @@ export function createTenantsRouter({ authenticate, tenantService }) {
 
   router.delete('/:tenantId', requireRoles('gerente', 'gestor'), async (req, res) => {
     res.status(200).json({ data: await tenantService.archive(parseTenantId(req.params.tenantId), req.auth) });
+  });
+
+  router.post('/:tenantId/departure', requireRoles('gerente', 'gestor'), async (req, res) => {
+    res.status(200).json({ data: await tenantService.depart(parseTenantId(req.params.tenantId), parseTenantDeparture(req.body), req.auth) });
   });
 
   return router;

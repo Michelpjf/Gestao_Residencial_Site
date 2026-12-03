@@ -14,6 +14,9 @@ function base(row) {
     termMonths: row.term_months,
     startDate: row.start_date,
     endDate: row.end_date,
+    closureKind: row.closure_kind ?? null,
+    closureDate: row.closure_date ?? null,
+    closureReason: row.closure_reason ?? null,
     status: row.status,
     templateVersion: row.template_version,
     createdAt: row.created_at,
@@ -46,8 +49,10 @@ function toContract(row) {
 }
 
 const summaryColumns = `c.id, c.contract_number, c.tenant_id, c.rent_amount, c.term_months,
-  c.start_date, c.end_date,
-  CASE WHEN CURRENT_DATE < c.start_date THEN 'agendado'
+  c.start_date, c.end_date, c.closure_kind, c.closure_date, c.closure_reason,
+  CASE WHEN c.closure_kind = 'cancelamento' THEN 'cancelado'
+       WHEN c.closure_kind = 'saida' THEN 'encerrado'
+       WHEN CURRENT_DATE < c.start_date THEN 'agendado'
        WHEN CURRENT_DATE <= c.end_date THEN 'vigente'
        ELSE 'encerrado' END AS status,
   c.template_version, c.created_at, c.updated_at,
@@ -80,6 +85,8 @@ export function createContractRepository(pool) {
            SELECT 1 FROM contracts c
            JOIN tenants t ON t.id = c.tenant_id
            WHERE t.unit_id = $1 AND c.start_date <= $3 AND c.end_date >= $2
+             AND c.closure_kind IS DISTINCT FROM 'cancelamento'
+             AND (c.closure_kind IS DISTINCT FROM 'saida' OR c.closure_date > $2)
          ) AS conflict`,
         [unitId, startDate, endDate],
       );
@@ -136,6 +143,8 @@ export function createContractRepository(pool) {
              JOIN tenants existing_tenant ON existing_tenant.id = c.tenant_id
              WHERE existing_tenant.unit_id = st.unit_id
                AND c.start_date <= $5 AND c.end_date >= $4
+               AND c.closure_kind IS DISTINCT FROM 'cancelamento'
+               AND (c.closure_kind IS DISTINCT FROM 'saida' OR c.closure_date > $4)
            )
            RETURNING *
          )
