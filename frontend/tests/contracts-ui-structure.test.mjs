@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import vm from 'node:vm';
 
 const [view, screen, state, bootstrap, auth] = await Promise.all([
     readFile(new URL('../src/contracts/view.html', import.meta.url), 'utf8'),
@@ -49,4 +50,34 @@ test('contract submission keeps the form reference across the async request', ()
     assert.match(screen, /const form = event\.currentTarget;/);
     assert.match(screen, /await window\.contractsStore\.create[\s\S]*form\.reset\(\)/);
     assert.doesNotMatch(screen, /await window\.contractsStore\.create[\s\S]*event\.currentTarget\.reset\(\)/);
+});
+
+test('contract submit is disabled without a selected active tenant', async () => {
+    const select = { value: '', disabled: false, replaceChildren() { this.value = ''; }, appendChild() {} };
+    const message = {};
+    const button = { disabled: false };
+    let tenants = [];
+    const context = {
+        document: {
+            getElementById: id => id === 'new-contract-tenant' ? select : message,
+            querySelector: () => button,
+            createElement: () => ({}),
+        },
+        window: { tenantsStore: { list: async () => tenants } },
+    };
+    vm.createContext(context);
+    vm.runInContext(screen, context);
+    await context.prepareContractForm();
+    assert.equal(button.disabled, true);
+    assert.equal(select.disabled, true);
+    tenants = [{ id: 'fixture', fullName: 'Teste', buildingName: 'A', unitIdentification: '1' }];
+    await context.prepareContractForm();
+    assert.equal(select.disabled, false);
+    assert.equal(button.disabled, true);
+    select.value = 'fixture';
+    context.updateContractSubmitState();
+    assert.equal(button.disabled, false);
+    select.value = '';
+    context.updateContractSubmitState();
+    assert.equal(button.disabled, true);
 });

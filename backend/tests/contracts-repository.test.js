@@ -24,13 +24,28 @@ describe('contract repository', () => {
 
   it('derives unit and building from the selected tenant during creation', async () => {
     const query = vi.fn().mockResolvedValue({ rows: [row()] });
-    await createContractRepository({ query }).create({ tenantId: TENANT_ID, rentAmount: '1250.50', termMonths: 3, startDate: '2026-10-01', endDate: '2027-01-01', templateVersion: 'temporada-v1' }, BUILDING_ID);
-    const [statement, parameters] = query.mock.calls[0];
+    const release = vi.fn();
+    await createContractRepository({ connect: async () => ({ query, release }) }).create({ tenantId: TENANT_ID, rentAmount: '1250.50', termMonths: 3, startDate: '2026-10-01', endDate: '2027-01-01', templateVersion: 'temporada-v1' }, BUILDING_ID);
+    expect(query.mock.calls[0][0]).toBe('BEGIN ISOLATION LEVEL READ COMMITTED');
+    expect(query.mock.calls[1][0]).toContain('FOR UPDATE OF u');
+    expect(query.mock.calls[1][1]).toEqual([TENANT_ID, BUILDING_ID]);
+    const [statement, parameters] = query.mock.calls[2];
     expect(statement).toContain('JOIN buildings b ON b.id = u.building_id AND b.active = TRUE');
-    expect(statement).toContain('FOR UPDATE OF u');
     expect(statement).toContain('existing_tenant.unit_id = st.unit_id');
     expect(statement).not.toContain('INSERT INTO contracts (building_id');
     expect(parameters).toEqual([TENANT_ID, '1250.50', 3, '2026-10-01', '2027-01-01', 'temporada-v1', BUILDING_ID]);
+    expect(query.mock.calls[3][0]).toBe('COMMIT');
+    expect(release).toHaveBeenCalledOnce();
+  });
+
+  it('rolls back and releases the connection if the locked insert fails', async () => {
+    const failure = new Error('insert failed');
+    const query = vi.fn().mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [row()] })
+      .mockRejectedValueOnce(failure).mockResolvedValueOnce({ rows: [] });
+    const release = vi.fn();
+    await expect(createContractRepository({ connect: async () => ({ query, release }) }).create({ tenantId: TENANT_ID }, BUILDING_ID)).rejects.toBe(failure);
+    expect(query.mock.calls[3][0]).toBe('ROLLBACK');
+    expect(release).toHaveBeenCalledOnce();
   });
 
   it('detects overlapping periods for the same unit', async () => {

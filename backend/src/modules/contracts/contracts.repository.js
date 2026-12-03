@@ -105,13 +105,29 @@ export function createContractRepository(pool) {
     },
 
     async create(input, buildingId = null) {
-      const result = await pool.query(
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
+        // A separate statement after acquiring the lock is essential:
+        // a waiting INSERT in the same statement would retain its old snapshot.
+        const locked = await client.query(
+          `SELECT t.id, t.unit_id FROM tenants t
+           JOIN units u ON u.id = t.unit_id
+           JOIN buildings b ON b.id = u.building_id AND b.active = TRUE
+           WHERE t.id = $1 AND t.active = TRUE AND ($2::UUID IS NULL OR u.building_id = $2)
+           FOR UPDATE OF u, t`,
+          [input.tenantId, buildingId],
+        );
+        if (!locked.rows.length) {
+          await client.query('ROLLBACK');
+          return null;
+        }
+        const result = await client.query(
         `WITH selected_tenant AS (
            SELECT t.id, t.unit_id FROM tenants t
            JOIN units u ON u.id = t.unit_id
            JOIN buildings b ON b.id = u.building_id AND b.active = TRUE
            WHERE t.id = $1 AND t.active = TRUE AND ($7::UUID IS NULL OR u.building_id = $7)
-           FOR UPDATE OF u
          ), inserted AS (
            INSERT INTO contracts (tenant_id, rent_amount, term_months, start_date, end_date, template_version)
            SELECT st.id, $2, $3, $4, $5, $6 FROM selected_tenant st
@@ -125,8 +141,15 @@ export function createContractRepository(pool) {
          )
          SELECT ${detailColumns} FROM inserted c ${joins}`,
         [input.tenantId, input.rentAmount, input.termMonths, input.startDate, input.endDate, input.templateVersion, buildingId],
-      );
-      return result.rows[0] ? toContract(result.rows[0]) : null;
+        );
+        await client.query('COMMIT');
+        return result.rows[0] ? toContract(result.rows[0]) : null;
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
     },
   });
 }

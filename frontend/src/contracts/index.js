@@ -2,9 +2,18 @@
 let contractEventsReady = false;
 let contractViewVersion = 0;
 let selectedContractId = null;
+let contractFormVersion = 0;
+let contractSubmitting = false;
+
+function updateContractSubmitState() {
+    const select = document.getElementById('new-contract-tenant');
+    const button = document.querySelector('#form-new-contract button[type="submit"]');
+    button.disabled = contractSubmitting || select.disabled || !select.value;
+}
 
 function resetContractsView() {
     contractViewVersion += 1;
+    contractFormVersion += 1;
     selectedContractId = null;
     window.contractsStore.clear();
     document.getElementById('persisted-contracts-list')?.replaceChildren();
@@ -139,9 +148,21 @@ async function downloadPersistedContract(id, contract = null) {
 }
 
 async function prepareContractForm() {
-    const tenants = await window.tenantsStore.list('active');
+    const version = ++contractFormVersion;
     const select = document.getElementById('new-contract-tenant');
+    const message = document.getElementById('contract-tenant-availability');
     select.replaceChildren();
+    select.disabled = true;
+    message.textContent = 'Carregando moradores disponíveis...';
+    updateContractSubmitState();
+    let tenants;
+    try { tenants = await window.tenantsStore.list('active'); }
+    catch (error) {
+        if (version !== contractFormVersion) return;
+        message.textContent = 'Não foi possível carregar os moradores. Abra Contratos novamente para tentar.';
+        throw error;
+    }
+    if (version !== contractFormVersion) return;
     const placeholder = document.createElement('option');
     placeholder.value = ''; placeholder.textContent = tenants.length ? 'Selecione o Morador' : 'Nenhum Morador disponível';
     select.appendChild(placeholder);
@@ -151,6 +172,8 @@ async function prepareContractForm() {
         select.appendChild(option);
     }
     select.disabled = tenants.length === 0;
+    message.textContent = tenants.length ? 'Selecione o titular do contrato.' : 'Cadastre um morador ativo antes de criar um contrato.';
+    updateContractSubmitState();
 }
 
 async function initContractsTab() {
@@ -163,6 +186,7 @@ async function initContractsTab() {
     if (!contractEventsReady) {
         contractEventsReady = true;
         document.getElementById('btn-retry-contracts').addEventListener('click', refreshPersistedContracts);
+        document.getElementById('new-contract-tenant').addEventListener('change', updateContractSubmitState);
         document.getElementById('contracts-search').addEventListener('input', renderPersistedContracts);
         document.getElementById('contracts-status-filter').addEventListener('change', renderPersistedContracts);
         document.getElementById('btn-close-contract-detail').addEventListener('click', () => {
@@ -173,7 +197,12 @@ async function initContractsTab() {
         });
         document.getElementById('btn-download-contract-detail').addEventListener('click', () => { if (selectedContractId) downloadPersistedContract(selectedContractId); });
         document.getElementById('form-new-contract').addEventListener('submit', async (event) => {
-            event.preventDefault(); const form = event.currentTarget; const button = form.querySelector('button[type="submit"]'); button.disabled = true;
+            event.preventDefault();
+            const form = event.currentTarget;
+            const select = document.getElementById('new-contract-tenant');
+            if (contractSubmitting || select.disabled || !select.value || !['gerente', 'gestor'].includes(currentUser.role)) return;
+            contractSubmitting = true;
+            updateContractSubmitState();
             setContractsStatus('Salvando Contrato...');
             try {
                 await window.contractsStore.create({
@@ -185,7 +214,7 @@ async function initContractsTab() {
                 });
                 form.reset(); renderPersistedContracts(); setContractsStatus('Contrato salvo. O documento está pronto para download.', { tone: 'success' });
             } catch (error) { setContractsStatus(contractsErrorMessage(error), { tone: 'error' }); }
-            finally { button.disabled = false; }
+            finally { contractSubmitting = false; updateContractSubmitState(); }
         });
     }
     try { if (canCreate) await prepareContractForm(); await refreshPersistedContracts(); }
