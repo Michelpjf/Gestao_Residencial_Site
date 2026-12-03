@@ -43,3 +43,11 @@
 - Ensaio completo do pacote em rede e banco temporários, porta 3001, mesma máquina: importação de imagens, restauração, contagens, / e /health 200, /api/auth/context 401; saída 0 e recursos temporários removidos. Ambiente original intacto e saudável.
 - Outra máquina física ainda não ensaiada; copiar pasta por meio privado, Docker Desktop Linux containers x64 e internet. GitHub Actions não registrou execução para esta branch no momento da consulta; testes e homologação locais são a evidência.
 - Não iniciar novas funcionalidades até a apresentação. Reparos indispensáveis exigem revalidação e nova identificação, sem alterar tag existente. Dados novos não fazem parte do snapshot congelado.
+
+## Implantação acadêmica remota autorizada em 03/12/2026
+- Titular solicitou restabelecer com urgência o endereço original https://bueno.129.148.39.21.sslip.io. Este pedido substitui a limitação anterior de entrega somente local para este ambiente acadêmico.
+- Coolify Bueno Residence / production, aplicação bueno-residence-web pnz0y43wr3tsbc2tw1qwyzxa e PostgreSQL existente bueno-residence-db. Domínio, banco, configuração de autenticação e demais recursos preservados. Não restaurar snapshot local sobre o banco remoto.
+- Backup remoto pré-deploy: execução 1, 03/12 18:58:34 UTC, 23,54 KB, Success, armazenamento local Coolify. Agendamento criado apenas para executar o backup e desativado depois, arquivo mantido. Restauração remota não ensaiada.
+- Git Source passou de main/HEAD para fix/apresentacao-20261203 com SHA fixo eaa2495ddf5a2588e20497fd6315ba2096da458e. Deploy qtzzsuj6er4gsouixjhpqas6 iniciado 18:59:54 UTC, Success; build e rolling update concluídos; container saudável. Sem alterações no código, tag, main, schema, credenciais ou outros serviços.
+- Pós-deploy: HTTPS/TLS validado, / e /health 200, /api/auth/context sem token 401. Consulta somente leitura via aplicação nova confirmou conexão ao PostgreSQL e 8 migrations, 2 residenciais, 11 unidades, 3 moradores, 3 contratos, 4 perfis. Sem cópia/alteração de registros. Dados remotos distintos do ensaio local.
+- Login e jornada autenticada no endereço público ainda dependem da validação com a conta acadêmica pelo titular. Não declarar produção definitiva nem ausência total de bugs; pendência de credencial antiga permanece. Não duplicar deploy ou substituir banco.
